@@ -1,65 +1,93 @@
-# FoodBridge AWS deployment — secure beginner sequence
+# FoodBridge – AWS Deployment Architecture
 
-This guide follows the order you requested: GitHub → MFA → EC2 → RDS → S3 → CloudFront → CI/CD → deployment. Keep RDS private. Do not repeat the earlier public-database configuration.
+## 1. Deployment Overview
 
-## 0. Before AWS
+FoodBridge is deployed on Amazon Web Services (AWS) using a full-stack architecture.
 
-- Push frontend and backend into separate GitHub repositories (or a monorepo if preferred).
-- Remove passwords, SMTP credentials, OAuth secrets, JWT secrets and database URLs from source code and Git history.
-- Use `.env.example` with placeholders only.
-- Create a budget alert. AWS resources can incur charges.
+**AWS Region:** Asia Pacific (Sydney) – `ap-southeast-2`
 
-## 1. Secure the AWS account
+## 2. AWS Infrastructure
 
-- Enable MFA for the root user; do not create access keys for root.
-- Create an IAM Identity Center user for daily administration and use least-privilege permission sets.
-- Keep recovery methods secure. Do not share credentials in screenshots or chat.
-- Choose one AWS region and keep EC2, RDS and S3 close to each other unless a reason requires otherwise.
+| Component | AWS Service | Purpose |
+|---|---|---|
+| Frontend hosting | Amazon S3 | Private frontend build storage |
+| Content delivery | Amazon CloudFront | HTTPS frontend delivery and API routing |
+| Backend hosting | Amazon EC2 | Spring Boot application |
+| Reverse proxy | Nginx | Routes requests to Spring Boot |
+| Database | Amazon RDS MySQL | Private relational database |
+| Deployment | AWS Systems Manager | Backend deployment commands |
+| Automation | GitHub Actions | Frontend and backend CI/CD |
 
-## 2. EC2 backend (Ubuntu)
+## 3. Network and Security
 
-- Launch Ubuntu LTS EC2.
-- Use a dedicated security group. Inbound SSH (22) should be restricted to your current IP or use Systems Manager Session Manager. Do not expose SSH to `0.0.0.0/0`.
-- Do not open backend port 8080 to the world. Later, allow application traffic only from the reverse proxy/load balancer or CloudFront/API layer as appropriate.
-- Install Java 17, Git and required build tools. Connect to GitHub using a deploy key or GitHub Actions deployment key, not a personal password.
-- Store runtime secrets in AWS Systems Manager Parameter Store or Secrets Manager.
+- The frontend S3 bucket blocks public access.
+- CloudFront uses Origin Access Control (OAC).
+- RDS is configured without public accessibility.
+- RDS inbound MySQL access is restricted to the backend EC2 security group.
+- EC2 SSH access is restricted to the authorized administrator IP.
+- Backend port 8080 is not publicly exposed.
+- Nginx handles incoming HTTP traffic from CloudFront.
+- Runtime credentials are supplied through the EC2 environment configuration file.
+- AWS IAM deployment permissions are separated between frontend and backend.
 
-## 3. RDS MySQL (private)
+## 4. Frontend Deployment
 
-- Create MySQL RDS in the same VPC; Public access = **No**.
-- Use private DB subnets across availability zones and a dedicated DB security group.
-- DB security group inbound: MySQL TCP 3306 from the EC2 backend security group only, never from `0.0.0.0/0` or your laptop's public internet IP.
-- Create a dedicated database and application DB user with only required privileges. Do not use the master account in Spring Boot.
-- Connect from EC2 (or a temporary SSH/SSM tunnel) rather than making RDS public for MySQL Workbench.
-- Enable automated backups, encryption at rest and deletion protection for production.
+The frontend uses React and Vite.
 
-## 4. S3 frontend and donation images
+GitHub Actions:
+1. Checks out the repository.
+2. Installs Node.js dependencies using `npm ci`.
+3. Builds the production frontend.
+4. Uploads build files to the private S3 bucket.
+5. Invalidates the CloudFront cache.
 
-Use separate buckets or prefixes for frontend build assets and user-uploaded food images. Keep buckets private. For a static website, use CloudFront Origin Access Control (OAC) to access the private frontend bucket. For uploads, backend issues short-lived pre-signed URLs and validates file type, size and ownership. Do not make the entire upload bucket public-write.
+The production API base URL is `/api`.
 
-## 5. CloudFront and HTTPS
+## 5. Backend Deployment
 
-- Request an ACM certificate in `us-east-1` for CloudFront custom domains.
-- Create CloudFront distribution with S3 origin and OAC.
-- Configure SPA fallback so client routes such as `/login`, `/dashboard`, `/verify-email` and `/reset-password` resolve to `index.html` (but ensure API paths are not rewritten to the frontend).
-- Enforce HTTPS and set appropriate cache policies.
+The backend uses Java 17 and Spring Boot.
 
-## 6. CI/CD
+GitHub Actions:
+1. Configures AWS credentials using GitHub Secrets.
+2. Sends a deployment command through AWS Systems Manager.
+3. The EC2 instance retrieves the latest application source from GitHub.
+4. Maven builds the backend application.
+5. The Spring Boot systemd service is restarted.
+6. Deployment status is checked through SSM.
 
-- Use GitHub Actions with AWS OIDC federation instead of long-lived AWS access keys.
-- Frontend pipeline: install → test → `npm run build` → sync build output to private S3 → CloudFront invalidation.
-- Backend pipeline: test → Maven package → deploy artifact/container to EC2 (or a managed compute service) → restart service safely.
-- Store GitHub deployment configuration as repository variables/secrets only where required; use OIDC for AWS permissions.
+The backend is served through Nginx and listens internally on port 8080.
 
-## 7. Production hardening
+## 6. GitHub and AWS Authentication
 
-- Put API behind HTTPS reverse proxy or load balancer; configure CORS to exact frontend origin.
-- Use CloudWatch logs/metrics and alarms; never log OTPs, passwords, reset tokens or full authorization headers.
-- Configure SMTP provider and SPF/DKIM/DMARC for reliable mail delivery.
-- Configure Google OAuth authorized origins/redirect URIs.
-- Test backups and restore procedures; document rollback.
-- Review costs and remove unused resources.
+The deployment currently uses dedicated IAM users with restricted custom policies and credentials stored in GitHub Actions Secrets.
 
-## Workbench connectivity
+The EC2 instance has an IAM role with `AmazonSSMManagedInstanceCore`.
 
-Because RDS stays private, Workbench on your Windows laptop cannot connect directly over the public internet. Use an SSH tunnel or Systems Manager port forwarding through the EC2 instance. Do not change RDS Public access to Yes just to make Workbench connect.
+GitHub OIDC federation is not currently configured.
+
+## 7. Database
+
+Amazon RDS MySQL is deployed privately.
+
+- Database name: `foodbridge`
+- Public accessibility: Disabled
+- Encryption at rest: Enabled
+- Automated backup retention: One day
+- Database access: Restricted to the EC2 security group
+
+## 8. Operational Considerations
+
+- Review AWS costs regularly.
+- Maintain secure backups.
+- Test database restoration.
+- Review IAM permissions periodically.
+- Consider migrating GitHub authentication to OIDC.
+- Consider longer database backup retention.
+- Review CloudWatch monitoring and alarms.
+- Maintain a tested deployment rollback procedure.
+
+## 9. Deployment Verification
+
+The deployment was verified through successful GitHub Actions workflows and live application testing.
+
+Frontend and backend deployment pipelines completed successfully, and the live application was tested for login, profile navigation, donation management, incoming requests and password-reset functionality.

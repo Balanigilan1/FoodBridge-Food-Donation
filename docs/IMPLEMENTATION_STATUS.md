@@ -1,39 +1,126 @@
-# Implementation status — read before use
+# FoodBridge — Implementation Status
 
-This ZIP is a **working development baseline plus a detailed implementation blueprint**, not a fully completed, production-ready application. The existing login page JSX and shared visual style were preserved. Several authentication changes have been made in both frontend and backend, but the full food-sharing lifecycle still needs implementation and testing.
+**Project:** FoodBridge Full-Stack Food Donation Platform  
+**Repository:** `Balanigilan1/FoodBridge-Food-Donation`  
+**Deployment region:** AWS Asia Pacific (Sydney) — `ap-southeast-2`  
+**Status:** Live deployment completed; documentation and public-repository preparation in progress.
 
-## Implemented in this ZIP
+## 1. Technology Stack
 
-- Registration form with full name, email, password, confirmation, age, phone and address.
-- Frontend and backend password-length validation: password must be longer than six characters.
-- Ten-digit phone validation.
-- Backend creates a pending account, hashes the password, generates a six-digit OTP, stores only its BCrypt hash and emails it with a five-minute expiry.
-- OTP verification endpoint checks expiry and limits incorrect attempts; the verification page displays the email read-only and asks for the OTP.
-- Successful email verification activates the account and returns the user to login; registration does not issue a JWT.
-- Login rejects unverified accounts and distinguishes unknown email from incorrect password.
-- Forgot-password endpoint returns an error for an unregistered email as requested; for a registered account it emails a reset link.
-- Reset token is stored as a SHA-256 hash, expires after 15 minutes and is single-use; password is BCrypt hashed.
-- Account identity is set up for both donor and receiver authorities; the dashboard has a Donor/Receiver mode switch.
-- Dashboard now links to a Profile page. Profile details can be viewed and edited; registered email is read-only.
-- Account deactivation can be scheduled for 24 hours and cancelled before the deadline. A scheduled backend task processes expired requests.
-- When deactivation completes, the profile details are copied to `deactivated_users`; the original `users` row is anonymized and retained only as a foreign-key anchor for donation/request history. The password hash is not copied to the archive.
-- `application.yml` was converted to `application.properties`.
-- Existing frontend calls continue to use native `fetch()`.
-- Secure AWS deployment guidance and detailed data model/API/test specifications are included.
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite, JavaScript |
+| Backend | Java 17, Spring Boot |
+| API | REST APIs |
+| Database | MySQL on Amazon RDS |
+| Authentication | JWT-based authentication |
+| Password security | BCrypt password hashing |
+| Web server | Nginx |
+| Frontend hosting | Private Amazon S3 bucket |
+| Content delivery | Amazon CloudFront |
+| Backend hosting | Amazon EC2 |
+| Deployment | GitHub Actions and AWS Systems Manager (SSM) |
+| Version control | Git and GitHub |
 
-## Not yet implemented end-to-end
+## 2. Application Functionality
 
-- Google sign-in frontend button and client integration. Backend token verification endpoint exists, but you must create a Google Cloud OAuth client ID and connect the frontend SDK.
-- Full donor/receiver dashboard redesign and broader account-management hardening.
-- Donation coordinates, donor radius field, up to ten S3 image uploads and geolocation/reverse-geocoding flow.
-- Receiver radius control and the agreed two-limit Haversine search filter. The rule is documented precisely in `IMPLEMENTATION_PLAN.md`, but is not yet wired into the donation API.
-- Atomic database reservation, cancellation/release and concurrent-request tests.
-- Handover OTP, completion endpoint and completed-only donor/receiver history.
-- Food-expiry scheduler, notifications, moderation/reporting and full privacy/contact gating.
-- Production AWS resources, CI/CD, SMTP, OAuth and S3 buckets. These require your AWS account, credentials and deliberate configuration; this ZIP does not deploy resources automatically.
+The following functionality was verified during application testing:
 
-## Verification limitations
+- User login and dashboard access.
+- Profile navigation and profile editing.
+- Creating and editing food donations.
+- Updating donation availability.
+- Viewing incoming food requests.
+- Forgot-password and password-reset flow using email.
+- Logging in successfully with the updated password.
+- Navigation and page refresh without breaking the tested flows.
 
-The ZIP archive integrity was checked. A frontend production build could not be run because dependencies were not installed in this environment (`vite` was unavailable); Maven is also unavailable here, so a backend compile/test could not be run. Please run both builds on your Windows laptop using the commands in `TESTING_CHECKLIST.md` before relying on the application. Run the commands in `TESTING_CHECKLIST.md` on your Windows laptop before relying on the application.
+The live website was tested after deployment, and the tested workflows operated successfully.
 
-I am listing these gaps explicitly so you are not misled into thinking that every requested feature is already operational just because its screen or documentation exists.
+## 3. AWS Deployment Implementation
+
+FoodBridge is deployed using the following architecture:
+
+### Frontend
+
+- Production React/Vite build generated successfully.
+- Frontend files deployed to a private Amazon S3 bucket.
+- CloudFront uses Origin Access Control (OAC) to access the private bucket.
+- CloudFront provides HTTPS delivery.
+
+### Backend
+
+- Spring Boot application runs on an Ubuntu EC2 instance using Java 17.
+- Nginx acts as a reverse proxy to the backend application.
+- The backend service is managed using systemd.
+- Backend deployment is triggered through AWS Systems Manager.
+
+### Database
+
+- Amazon RDS hosts the MySQL database.
+- Database name: `foodbridge`.
+- Public accessibility is disabled.
+- Database access is restricted to the EC2 security group.
+
+### CI/CD
+
+Two GitHub Actions workflows are configured:
+
+1. **Frontend deployment:** Installs dependencies, builds the frontend, uploads the build to S3, and invalidates the CloudFront cache.
+2. **Backend deployment:** Uses AWS credentials stored in GitHub Secrets, invokes SSM, and deploys the latest backend code on EC2.
+
+Both workflows completed successfully, and the deployed application was tested.
+
+## 4. Security Measures Implemented
+
+- Application secrets are supplied through environment variables rather than committed application configuration.
+- Private S3 frontend bucket with CloudFront OAC.
+- RDS is not publicly accessible.
+- EC2 security-group rules restrict SSH access to the configured source IP.
+- Backend application port is not exposed publicly; Nginx proxies requests internally.
+- EC2 uses an IAM role for Systems Manager access.
+- Deployment credentials are stored as GitHub Actions Secrets.
+- Git ignore rules exclude local environment files and build artifacts.
+- Passwords are hashed using BCrypt.
+- JWT is used for authenticated API access.
+
+**Deployment authentication note:** GitHub Actions currently uses dedicated IAM user credentials stored in GitHub Secrets. GitHub OIDC is not configured.
+
+## 5. Features Requiring Separate Verification
+
+The following items should not be advertised as completed until their implementation and operation have been checked:
+
+- Google sign-in integration.
+- Location-based donation discovery and distance-radius filtering.
+- Food-image uploads through Amazon S3.
+- Atomic donation reservation and concurrency handling.
+- Handover OTP verification.
+- Automated food-expiry scheduling.
+- Any additional workflow not included in the live application tests listed above.
+
+These items require separate verification against the current source code and application behavior.
+
+## 6. Deployment Verification
+
+| Verification | Result |
+|---|---|
+| Frontend production build | Successful |
+| Frontend GitHub Actions workflow | Successful |
+| Backend GitHub Actions workflow | Successful |
+| AWS SSM deployment | Successful |
+| Live website access | Successful |
+| Tested application workflows | Successful |
+
+## 7. Remaining Project Preparation
+
+- Complete documentation consistency review.
+- Add an AWS architecture diagram.
+- Add selected application screenshots.
+- Run a full Git history secret scan.
+- Review the repository for public-release readiness.
+- Publish the GitHub repository publicly after final approval.
+- Prepare resume and interview explanations of the project architecture and deployment.
+
+---
+
+**Current project status:** FoodBridge is deployed on AWS, both CI/CD workflows are operational, and the tested live application workflows are working. Remaining work focuses on documentation, security verification, and portfolio preparation.
