@@ -31,7 +31,7 @@ FLUSH PRIVILEGES;
 
 ### 2. Backend
 
-Open `backend` as a Maven project in Eclipse. Copy `backend/.env.example` values into your run configuration environment variables, set a long random `JWT_SECRET`, then run `FoodBridgeApplication.java`. The API uses port 8080 by default.
+Open `backend` as a Maven project in Eclipse. Copy `backend/.env.example` values into your run configuration environment variables, set a long random `FOODBRIDGE_JWT_SECRET`, then run `FoodBridgeApplication.java`. The API uses port 8080 by default.
 
 ### 3. Frontend
 

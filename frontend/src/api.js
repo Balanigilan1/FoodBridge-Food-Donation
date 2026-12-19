@@ -13,7 +13,6 @@ export function getHeaders(includeToken = false) {
   
   if (includeToken) {
     const token = getToken();
-
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
