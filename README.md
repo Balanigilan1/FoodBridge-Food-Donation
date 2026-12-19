@@ -1,62 +1,129 @@
-# FoodBridge — Food Donation and Collection Platform
+# FoodBridge – Full-Stack Food Donation Platform
 
-FoodBridge connects people and organizations who have surplus food with people who need it. A single verified account can act as both a donor and a receiver. The dashboard has a mode switch; no second account is needed.
+FoodBridge is a full-stack food donation platform that connects food donors with people who need food. A single registered account can operate in both donor and receiver modes, making food sharing easier and more accessible.
 
-## Technology
+**Live deployment:** AWS-hosted application
+**Repository:** `Balanigilan1/FoodBridge-Food-Donation`
 
-- Frontend: React 18, Vite, React Router, native JavaScript `fetch()`
-- Backend: Java 17, Spring Boot 3, Spring Security, Spring Data JPA, Bean Validation
-- Database: MySQL (local MySQL or private Amazon RDS)
-- Authentication: JWT and BCrypt password hashing
-- Email: SMTP (for registration OTP and password reset messages)
-- Hosting plan: React on private-origin S3 + CloudFront; Spring Boot on EC2; MySQL on private RDS
-- Images: store image objects in S3 and keep object URLs/keys in MySQL; do not store image bytes in database rows
+## Key Features
 
-## Important status note
+- User registration and email OTP verification.
+- JWT-based authentication and BCrypt password hashing.
+- Forgot-password and password-reset functionality.
+- Single-account donor and receiver modes.
+- Create, view, edit and manage food donations.
+- Browse nearby eligible donations using location and distance filters.
+- Send and manage food requests.
+- Donation handover verification using OTP.
+- User profile management and account deactivation.
 
-This ZIP is a structured development baseline and implementation guide, not an already deployed AWS service. AWS, SMTP, Google OAuth, S3 image storage and domain settings require your own credentials and configuration. Read `docs/IMPLEMENTATION_STATUS.md` before treating every workflow as production-ready. The existing login-page JSX and its visual styles were retained as the design baseline.
+## Technology Stack
 
-## Start locally
+| Layer | Technologies |
+|---|---|
+| Frontend | React 18, Vite, JavaScript, React Router |
+| Backend | Java 17, Spring Boot 3, Spring Security |
+| Database | MySQL, Amazon RDS |
+| Authentication | JWT, BCrypt |
+| Web server | Nginx |
+| Cloud hosting | AWS EC2, S3, CloudFront, RDS |
+| CI/CD | GitHub Actions, AWS Systems Manager (SSM) |
 
-### 1. MySQL
+## AWS Deployment Architecture
 
-Create a database and a dedicated application user (do not use `root` for the application):
+FoodBridge is deployed using AWS services:
 
-```sql
-CREATE DATABASE foodbridge;
-CREATE USER 'foodbridge_app'@'localhost' IDENTIFIED BY 'Use-A-Strong-Local-Password';
-GRANT ALL PRIVILEGES ON foodbridge.* TO 'foodbridge_app'@'localhost';
-FLUSH PRIVILEGES;
-```
+- **Amazon S3:** Stores the frontend production build in a private bucket.
+- **Amazon CloudFront:** Delivers the frontend over HTTPS and routes `/api/*` requests to the backend.
+- **Amazon EC2:** Hosts the Spring Boot backend application.
+- **Nginx:** Acts as a reverse proxy to the backend service.
+- **Amazon RDS:** Hosts the private MySQL database.
+- **AWS Systems Manager:** Supports backend deployment without exposing SSH to GitHub Actions.
 
-### 2. Backend
+## CI/CD with GitHub Actions
 
-Open `backend` as a Maven project in Eclipse. Copy `backend/.env.example` values into your run configuration environment variables, set a long random `FOODBRIDGE_JWT_SECRET`, then run `FoodBridgeApplication.java`. The API uses port 8080 by default.
+Two automated deployment workflows are configured:
 
-### 3. Frontend
+**Frontend deployment**
+1. Detects frontend changes pushed to `main`.
+2. Installs dependencies using `npm ci`.
+3. Builds the React application.
+4. Uploads the build to the private S3 bucket.
+5. Invalidates the CloudFront cache.
 
-Open `frontend` in VS Code or a terminal:
+**Backend deployment**
+1. Detects backend changes pushed to `main`.
+2. Authenticates to AWS using GitHub Actions secrets.
+3. Starts deployment through AWS Systems Manager.
+4. Builds the Spring Boot application on EC2.
+5. Restarts the backend service and checks deployment status.
+
+## Running Locally
+
+### Prerequisites
+
+- Java 17
+- Maven
+- Node.js 20
+- MySQL
+- Eclipse or another Java IDE
+- VS Code or another frontend editor
+
+### Backend
+
+1. Create a local MySQL database named `foodbridge`.
+2. Configure the required environment variables using `backend/.env.example` as a reference.
+3. Open the backend project in Eclipse as a Maven project.
+4. Run `FoodBridgeApplication.java`.
+
+The backend uses port `8080` by default.
+
+### Frontend
+
+Open the `frontend` directory in VS Code.
 
 ```bash
 npm install
-copy .env.example .env
+```
+
+Configure the local API URL in your frontend environment file:
+
+```properties
+VITE_API_BASE_URL=http://localhost:8080/api
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-On Windows PowerShell, use `Copy-Item .env.example .env` if `copy` is unavailable. The Vite development server normally uses `http://localhost:5173`.
+The Vite development server normally runs at `http://localhost:5173`.
 
-## Workflow requirements
+## Security Practices
 
-- Registration collects full name, email, password, confirm password, age, 10-digit phone and address.
-- Password must be longer than six characters.
-- Registration must lead to email OTP verification; it must not log the user in automatically.
-- OTP validity: five minutes. Successful verification returns the user to login.
-- Forgot password validates the email, sends a reset link, and the reset token expires after 15 minutes.
-- One account can donate and receive; switching modes changes the dashboard, not the account identity.
-- Donor chooses a maximum receiver distance for each donation (0–30 km).
-- Receiver chooses a search radius (0–30 km).
-- A donation is eligible only if the straight-line distance between donor's original coordinates and receiver's coordinates is within BOTH limits. The radiuses are never added together.
-- Food request acceptance must be atomic so two receivers cannot reserve the same donation.
-- Only a valid handover OTP marks a request completed and places it in completed history.
+- Sensitive credentials are supplied through environment variables.
+- AWS deployment credentials are stored in GitHub Secrets.
+- Database access is restricted to the backend infrastructure.
+- The RDS database is not publicly accessible.
+- EC2 SSH access is restricted to an authorized IP address.
+- Frontend files are served through a private S3 origin and CloudFront.
+- IAM permissions are separated for frontend and backend deployment.
 
-See `docs/` for the complete flows, API contract, database design, security notes, test plan and AWS deployment order.
+## Project Documentation
+
+See the `docs/` directory for:
+
+- Database design
+- API contract
+- Account deactivation
+- Implementation status
+- Testing checklist
+- AWS deployment documentation
+- Project structure
+
+## Project Goal
+
+FoodBridge demonstrates full-stack application development, REST API integration, authentication, database management, AWS deployment, and automated CI/CD.
+
+Built as a practical portfolio project to demonstrate Java full-stack and AWS cloud deployment skills.
