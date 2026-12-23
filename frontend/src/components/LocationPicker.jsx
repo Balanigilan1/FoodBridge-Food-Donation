@@ -125,6 +125,51 @@ export default function LocationPicker({ onLocationSelect }) {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [searchPosition, setSearchPosition] = useState(null);
+  const [livePosition, setLivePosition] = useState(null);
+const [locationLoading, setLocationLoading] = useState(true);
+
+// Detect the donor's current live GPS location when the map opens.
+useEffect(() => {
+  if (!navigator.geolocation) {
+    setMessage('Your browser does not support live location.');
+    setLocationLoading(false);
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      if (!isInsideTamilNadu(latitude, longitude)) {
+        setMessage(
+          'Your current location is outside Tamil Nadu. Please select a location inside Tamil Nadu.'
+        );
+        setLocationLoading(false);
+        return;
+      }
+
+      const currentPosition = [latitude, longitude];
+
+      setLivePosition(currentPosition);
+      setSelectedPosition(currentPosition);
+      setSearchPosition(currentPosition);
+
+      setLocationLoading(false);
+    },
+    error => {
+      setMessage(
+        'Live location permission was denied or unavailable. You can select a location manually on the map.'
+      );
+      setLocationLoading(false);
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+}, []);
 
 
   // Search for locations and keep only results inside Tamil Nadu.
@@ -410,7 +455,19 @@ if (!district) {
           onLocationSelect={handleMapClick}
         />
 
-
+{/* Blue marker for the donor's current live GPS location */}
+{livePosition && (
+  <CircleMarker
+    center={livePosition}
+    radius={12}
+    pathOptions={{
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#2196f3',
+      fillOpacity: 0.9
+    }}
+  />
+)}
         {/* Red marker for the selected pickup location */}
         {selectedPosition && (
           <CircleMarker
