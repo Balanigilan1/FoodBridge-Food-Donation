@@ -1366,39 +1366,113 @@ function DonationList({
                     <p className="notice">Your 2-minute pickup schedule editing period is active.</p>
                   )}
 
-                  <div className="donation-actions">
-                    <button
-                      className="button"
-                      onClick={() => onEdit(donation)}
-                      disabled={!canEdit || !donation.available}
-                      title={canEdit && donation.available ? 'Edit this donation during the initial 20-minute period' : 'The initial 20-minute editing period has ended'}
-                    >
-                      {isCompleted ? 'Completed' : donation.expired ? 'Expired' : !donation.available ? 'Unavailable' : canEdit ? 'Edit Donation' : donation.pickupScheduleUpdatedAt || editingPeriodEnded ? 'Editing period ended' : 'Edit unavailable'}
-                    </button>
 
-                    {canEditReschedule && (
-                      <button
-                        type="button"
-                        className="button button-light"
-                        onClick={() => onStartReschedule?.(donation)}
-                      >
-                        {donation.scheduleEditWindowActive ? 'Edit Pickup Schedule' : 'Reschedule Pickup'}
-                      </button>
-                    )}
 
-                    <button
-                      className={`button ${donation.available ? 'button-light' : 'button-danger'}`}
-                      onClick={() => {
-                        if (donation.available) {
-                          const confirmed = window.confirm('Are you sure you want to mark this donation as unavailable?');
-                          if (confirmed) onUnavailable(donation.id);
-                        }
-                      }}
-                      disabled={!donation.available || isCompleted || donation.expired}
-                    >
-                      {donation.available ? 'Mark unavailable' : 'Unavailable'}
-                    </button>
-                  </div>
+<div className="donation-actions">
+
+  {isCompleted ? (
+
+    /* Completed donation: show only one button */
+    <button
+      type="button"
+      className="button donation-edit-status status-completed"
+      disabled
+    >
+      Completed
+    </button>
+
+  ) : donation.expired ? (
+
+    /* Expired donation: show only one button */
+    <button
+      type="button"
+      className="button donation-edit-status status-expired"
+      disabled
+    >
+      Expired
+    </button>
+
+  ) : !donation.available ? (
+
+    /* Manually unavailable: show only one button */
+    <button
+      type="button"
+      className="button donation-availability-status status-unavailable"
+      disabled
+    >
+      Unavailable
+    </button>
+
+  ) : donation.pickupTimeEnded ? (
+
+    /* Pickup time ended: show only one button */
+    <button
+      type="button"
+      className="button donation-availability-status status-pickup-ended"
+      disabled
+    >
+      Unavailable
+    </button>
+
+  ) : (
+
+    /* Active donation: retain existing actions */
+    <>
+
+      <button
+        type="button"
+        className={`button donation-edit-status ${
+          canEdit ? 'status-editable' : ''
+        }`}
+        onClick={() => onEdit(donation)}
+        disabled={!canEdit}
+        title={
+          canEdit
+            ? 'Edit this donation during the initial 20-minute period'
+            : 'Editing is no longer available'
+        }
+      >
+        {canEdit
+          ? 'Edit Donation'
+          : donation.pickupScheduleUpdatedAt || editingPeriodEnded
+            ? 'Editing period ended'
+            : 'Edit unavailable'}
+      </button>
+
+      {canEditReschedule && (
+        <button
+          type="button"
+          className="button button-light"
+          onClick={() => onStartReschedule?.(donation)}
+        >
+          {donation.scheduleEditWindowActive
+            ? 'Edit Pickup Schedule'
+            : 'Reschedule Pickup'}
+        </button>
+      )}
+
+      <button
+        type="button"
+        className="button donation-availability-status status-mark-unavailable"
+        onClick={() => {
+          const confirmed = window.confirm(
+            'Are you sure you want to mark this donation as unavailable?'
+          );
+
+          if (confirmed) {
+            onUnavailable(donation.id);
+          }
+        }}
+      >
+        Mark unavailable
+      </button>
+
+    </>
+  )}
+
+</div>
+
+
 </>
 ) : (
                 <button className="button" onClick={() => onRequest(donation.id)}> Request this food </button> )}
