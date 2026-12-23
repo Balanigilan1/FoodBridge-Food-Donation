@@ -105,54 +105,103 @@ export default function DashboardPage() {
   };
 }, [showNotifications]);
 
-  async function loadNotifications() {
-    try {
-      const [notificationResponse, countResponse] = await Promise.all([
-        fetch(`${API_URL}/notifications`, {
-          method: 'GET',
-          headers: getHeaders(true)
-        }),
-        fetch(`${API_URL}/notifications/unread-count`, {
-          method: 'GET',
-          headers: getHeaders(true)
-        })
-      ]);
-      const notificationData = await readResponse(notificationResponse);
-      const countData = await readResponse(countResponse);
-      setNotifications(Array.isArray(notificationData) ? notificationData : []);
-      setUnreadNotificationCount(Number(countData?.unreadCount || 0));
-    } catch (error) {
-      // Notification loading must not block the existing dashboard data.
-    }
-  }
 
-  async function markNotificationRead(notificationId) {
-    try {
-      const response = await fetch(`${API_URL}/notifications/${notificationId}/read`, {
+async function loadNotifications() {
+  try {
+    const mode = activeMode;
+
+    const [notificationResponse, countResponse] = await Promise.all([
+      fetch(`${API_URL}/notifications?mode=${mode}`, {
+        method: 'GET',
+        headers: getHeaders(true)
+      }),
+      fetch(`${API_URL}/notifications/unread-count?mode=${mode}`, {
+        method: 'GET',
+        headers: getHeaders(true)
+      })
+    ]);
+
+    const notificationData = await readResponse(notificationResponse);
+    const countData = await readResponse(countResponse);
+
+    // Prevent an old mode's response from replacing the current feed.
+    if (mode !== activeMode) return;
+
+    setNotifications(
+      Array.isArray(notificationData) ? notificationData : []
+    );
+
+    setUnreadNotificationCount(
+      Number(countData?.unreadCount || 0)
+    );
+
+  } catch (error) {
+    console.error('Notification loading failed:', error);
+  }
+}
+
+
+
+async function markNotificationRead(notificationId) {
+  try {
+    const mode = activeMode;
+
+    const response = await fetch(
+      `${API_URL}/notifications/${notificationId}/read?mode=${mode}`,
+      {
         method: 'PATCH',
         headers: getHeaders(true)
-      });
-      const updated = await readResponse(response);
-      setNotifications(previous => previous.map(item => item.id === notificationId ? updated : item));
-      setUnreadNotificationCount(previous => Math.max(0, previous - 1));
-    } catch (error) {
-      setMessage(error.message || 'Could not update the notification.');
-    }
-  }
+      }
+    );
 
-  async function markAllNotificationsRead() {
-    try {
-      const response = await fetch(`${API_URL}/notifications/read-all`, {
+    const updated = await readResponse(response);
+
+    if (mode !== activeMode) return;
+
+    setNotifications(previous =>
+      previous.map(item =>
+        item.id === notificationId ? updated : item
+      )
+    );
+
+    setUnreadNotificationCount(previous =>
+      Math.max(0, previous - 1)
+    );
+
+  } catch (error) {
+    setMessage(error.message || 'Could not update the notification.');
+  }
+}
+
+
+
+async function markAllNotificationsRead() {
+  try {
+    const mode = activeMode;
+
+    const response = await fetch(
+      `${API_URL}/notifications/read-all?mode=${mode}`,
+      {
         method: 'PATCH',
         headers: getHeaders(true)
-      });
-      await readResponse(response);
-      setNotifications(previous => previous.map(item => ({ ...item, read: true })));
-      setUnreadNotificationCount(0);
-    } catch (error) {
-      setMessage(error.message || 'Could not mark notifications as read.');
-    }
+      }
+    );
+
+    await readResponse(response);
+
+    if (mode !== activeMode) return;
+
+    setNotifications(previous =>
+      previous.map(item => ({ ...item, read: true }))
+    );
+
+    setUnreadNotificationCount(0);
+
+  } catch (error) {
+    setMessage(error.message || 'Could not mark notifications as read.');
   }
+}
+
 
   function openNotification(notification) {
     if (!notification.read) {
@@ -242,7 +291,7 @@ export default function DashboardPage() {
   } catch (error) {
     setMessage(error.message || 'Could not load data. Check the backend and database.');
   }
-}  
+}
   useEffect(() => {
   loadData();
 }, [isDonor, receiverLocation]);
@@ -392,7 +441,7 @@ async function cancelRequest(requestId) {
   }
 }
 
-  
+
   async function schedulePickup(requestId, pickupScheduledDate, pickupScheduledTime) {
   try {
     const response = await fetch(`${API_URL}/requests/${requestId}/schedule`, {
@@ -888,7 +937,7 @@ pickupAvailableDate: initialDonation?.pickupAvailableDate || '',
 
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  
+
   const [locationMessage, setLocationMessage] = useState('');
 
   const [districtQuery, setDistrictQuery] = useState(
@@ -904,7 +953,7 @@ const [showDistrictOptions, setShowDistrictOptions] = useState(false);
       [name]: value
     }));
   }
-     
+
   async function handleSubmit(event) {
    event.preventDefault();
 setError('');
@@ -1047,7 +1096,7 @@ setSaving(true);
           <input type="number"  name="quantity" min="0.1" step="0.1" value={form.quantity} onChange={handleChange} required />
         </label>
 
-      
+
 
         <label>
   Available pickup date
@@ -1072,7 +1121,7 @@ setSaving(true);
             onChange={handleChange}
             required
           />
-        </label> 
+        </label>
 
 
 <div className="pickup-time-window">
@@ -1139,8 +1188,8 @@ setSaving(true);
     autoComplete="off"
     required
     onFocus={() => setShowDistrictOptions(true)}
-    
-    
+
+
 onBlur={() => {
   setTimeout(() => {
     setShowDistrictOptions(false);
@@ -1224,7 +1273,7 @@ onBlur={() => {
   );
 }
 
-function DonationList({ 
+function DonationList({
   donations,
   isDonor,
   onRequest,
@@ -1794,7 +1843,7 @@ function PickupRescheduleForm({ donation, onCancel, onSaved }) {
         />
       </label>
 
-      
+
 <div className="pickup-time-window">
   <div className="pickup-time-heading">
     <div>

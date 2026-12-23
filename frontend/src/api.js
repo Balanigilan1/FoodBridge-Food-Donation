@@ -305,30 +305,36 @@ export function verifyPickupOtp(requestId, otp) {
 // NOTIFICATION API FUNCTIONS
 // ============================================================
 
-
-// Retrieve notifications belonging to the logged-in user.
-export function getNotifications() {
-  return apiRequest('/notifications');
+// Retrieve notifications for the selected workspace mode.
+export function getNotifications(mode) {
+  return apiRequest(
+    `/notifications?mode=${encodeURIComponent(mode)}`
+  );
 }
 
-
-// Retrieve the unread notification count.
-export function getUnreadNotificationCount() {
-  return apiRequest('/notifications/unread-count');
+// Retrieve unread count for the selected workspace mode.
+export function getUnreadNotificationCount(mode) {
+  return apiRequest(
+    `/notifications/unread-count?mode=${encodeURIComponent(mode)}`
+  );
 }
 
-
-// Mark one notification as read.
-export function markNotificationRead(notificationId) {
-  return apiRequest(`/notifications/${notificationId}/read`, {
-    method: 'PATCH'
-  });
+// Mark one notification as read in the selected mode.
+export function markNotificationRead(notificationId, mode) {
+  return apiRequest(
+    `/notifications/${notificationId}/read?mode=${encodeURIComponent(mode)}`,
+    {
+      method: 'PATCH'
+    }
+  );
 }
 
-
-// Mark all notifications as read.
-export function markAllNotificationsRead() {
-  return apiRequest('/notifications/read-all', {
-    method: 'PATCH'
-  });
+// Mark all notifications as read in the selected mode.
+export function markAllNotificationsRead(mode) {
+  return apiRequest(
+    `/notifications/read-all?mode=${encodeURIComponent(mode)}`,
+    {
+      method: 'PATCH'
+    }
+  );
 }

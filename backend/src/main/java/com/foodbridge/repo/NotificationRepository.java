@@ -43,4 +43,27 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
      * user's notification as read.
      */
     Optional<Notification> findByIdAndRecipientId(Long id, Long recipientId);
+
+ // Role-specific notification queries
+
+    List<Notification> findByRecipientIdAndTypeInOrderByCreatedAtDesc(
+            Long recipientId,
+            List<String> types
+    );
+
+    List<Notification> findByRecipientIdAndTypeInAndReadFalseOrderByCreatedAtDesc(
+            Long recipientId,
+            List<String> types
+    );
+
+    long countByRecipientIdAndTypeInAndReadFalse(
+            Long recipientId,
+            List<String> types
+    );
+
+    Optional<Notification> findByIdAndRecipientIdAndTypeIn(
+            Long id,
+            Long recipientId,
+            List<String> types
+    );
 }

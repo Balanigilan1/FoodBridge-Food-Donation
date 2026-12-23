@@ -1,3 +1,4 @@
+
 package com.foodbridge.controller;
 
 import com.foodbridge.model.Notification;
@@ -9,29 +10,36 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
-/**
- * Authenticated API endpoints for the signed-in user's in-app notifications.
- *
- * The recipient is resolved from the JWT-authenticated email principal. The
- * client never supplies a recipient/user ID, and notification IDs are always
- * looked up together with that recipient ID.
- */
 @RestController
 @RequestMapping("/api/notifications")
 public class NotificationController {
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
+
+    private static final List<String> DONOR_TYPES = List.of(
+            "PICKUP_WINDOW_ENDED",
+            "FOOD_EXPIRED",
+            "REQUEST_RECEIVED",
+            "REQUEST_CANCELLED",
+            "PICKUP_SCHEDULE_CONFIRMED",
+            "PICKUP_OTP_REQUESTED",
+            "DONATION_COMPLETED",
+            "PICKUP_RESCHEDULED"
+    );
+
+    private static final List<String> RECEIVER_TYPES = List.of(
+            "REQUEST_APPROVED",
+            "REQUEST_REJECTED",
+            "PICKUP_OTP_GENERATED"
+    );
 
     public NotificationController(
             NotificationRepository notificationRepository,
@@ -40,10 +48,6 @@ public class NotificationController {
         this.userRepository = userRepository;
     }
 
-    /**
-     * Lightweight response object: related entities are represented by IDs,
-     * rather than serializing lazy-loaded User/Donation/FoodRequest objects.
-     */
     public record NotificationResponse(
             Long id,
             Long donationId,
@@ -53,78 +57,107 @@ public class NotificationController {
             String message,
             boolean read,
             LocalDateTime createdAt
-    ) {
+    ) {}
+
+    public record UnreadCountResponse(long unreadCount) {}
+
+    public record MessageResponse(String message) {}
+
+    private List<String> getTypesForMode(String mode) {
+
+        if (mode == null || mode.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Notification mode is required"
+            );
+        }
+
+        return switch (mode.trim().toUpperCase(Locale.ROOT)) {
+            case "DONOR" -> DONOR_TYPES;
+            case "RECEIVER" -> RECEIVER_TYPES;
+            default -> throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid notification mode"
+            );
+        };
     }
 
-    public record UnreadCountResponse(long unreadCount) {
-    }
-
-    public record MessageResponse(String message) {
-    }
-
-    /** Returns all notifications for the signed-in user, newest first. */
     @GetMapping
     @Transactional(readOnly = true)
     public ResponseEntity<List<NotificationResponse>> getMyNotifications(
+            @RequestParam String mode,
             @AuthenticationPrincipal UserDetails principal) {
 
         User recipient = getAuthenticatedUser(principal);
+        List<String> types = getTypesForMode(mode);
 
-        List<NotificationResponse> notifications = notificationRepository
-                .findByRecipientIdOrderByCreatedAtDesc(recipient.getId())
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        List<NotificationResponse> notifications =
+                notificationRepository
+                        .findByRecipientIdAndTypeInOrderByCreatedAtDesc(
+                                recipient.getId(), types
+                        )
+                        .stream()
+                        .map(this::toResponse)
+                        .toList();
 
         return ResponseEntity.ok(notifications);
     }
 
-    /** Returns the unread notification count for the notification-bell badge. */
     @GetMapping("/unread-count")
     @Transactional(readOnly = true)
     public ResponseEntity<UnreadCountResponse> getUnreadCount(
+            @RequestParam String mode,
             @AuthenticationPrincipal UserDetails principal) {
 
         User recipient = getAuthenticatedUser(principal);
+        List<String> types = getTypesForMode(mode);
+
         long count = notificationRepository
-                .countByRecipientIdAndReadFalse(recipient.getId());
+                .countByRecipientIdAndTypeInAndReadFalse(
+                        recipient.getId(), types
+                );
 
         return ResponseEntity.ok(new UnreadCountResponse(count));
     }
 
-    /** Marks one notification as read, but only if it belongs to this user. */
     @PatchMapping("/{id}/read")
     @Transactional
     public ResponseEntity<NotificationResponse> markAsRead(
             @PathVariable Long id,
+            @RequestParam String mode,
             @AuthenticationPrincipal UserDetails principal) {
 
         User recipient = getAuthenticatedUser(principal);
+        List<String> types = getTypesForMode(mode);
 
         Notification notification = notificationRepository
-                .findByIdAndRecipientId(id, recipient.getId())
+                .findByIdAndRecipientIdAndTypeIn(
+                        id, recipient.getId(), types
+                )
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Notification not found"
+                        "Notification not found in the selected mode"
                 ));
 
         notification.setRead(true);
-        Notification saved = notificationRepository.save(notification);
 
-        return ResponseEntity.ok(toResponse(saved));
+        return ResponseEntity.ok(toResponse(
+                notificationRepository.save(notification)
+        ));
     }
 
-    /** Marks every unread notification belonging to this user as read. */
     @PatchMapping("/read-all")
     @Transactional
     public ResponseEntity<MessageResponse> markAllAsRead(
+            @RequestParam String mode,
             @AuthenticationPrincipal UserDetails principal) {
 
         User recipient = getAuthenticatedUser(principal);
+        List<String> types = getTypesForMode(mode);
 
         List<Notification> unread = notificationRepository
-                .findByRecipientIdAndReadFalseOrderByCreatedAtDesc(
-                        recipient.getId()
+                .findByRecipientIdAndTypeInAndReadFalseOrderByCreatedAtDesc(
+                        recipient.getId(), types
                 );
 
         if (!unread.isEmpty()) {
@@ -133,11 +166,15 @@ public class NotificationController {
         }
 
         return ResponseEntity.ok(
-                new MessageResponse("All notifications marked as read")
+                new MessageResponse(
+                        "All " + mode.toLowerCase(Locale.ROOT)
+                                + " notifications marked as read"
+                )
         );
     }
 
     private User getAuthenticatedUser(UserDetails principal) {
+
         if (principal == null || principal.getUsername() == null
                 || principal.getUsername().isBlank()) {
             throw new ResponseStatusException(
@@ -154,6 +191,7 @@ public class NotificationController {
     }
 
     private NotificationResponse toResponse(Notification notification) {
+
         Long donationId = notification.getDonation() == null
                 ? null
                 : notification.getDonation().getId();
