@@ -504,7 +504,7 @@ return toResponse(savedRequest);
     // RECEIVER: VIEW GENERATED PICKUP OTP
     // ---------------------------------------------------------
 
-
+    @Transactional
 public Map<String, Object> getPickupOtpForReceiver(Long requestId) {
 
     FoodRequest request = requestRepository
@@ -552,6 +552,7 @@ public Map<String, Object> getPickupOtpForReceiver(Long requestId) {
                 "The pickup window has ended"
         );
     }
+    notificationService.notifyPickupOtpRequested(request);
 
     // Never reveal or decrypt the OTP for the receiver.
     // The receiver must obtain it verbally from the donor.
@@ -887,6 +888,33 @@ public Map<String, Object> getPickupOtpForReceiver(Long requestId) {
         response.put("pickupScheduledDate", request.getPickupScheduledDate());
         response.put("pickupScheduledTime", request.getPickupScheduledTime());
         response.put("pickupScheduleConfirmedAt", request.getPickupScheduleConfirmedAt());
+     // ---------------------------------------------------------
+     // RECEIVER-ONLY PICKUP DIRECTIONS
+     // Reveal the donor's pickup location only after this
+     // receiver has confirmed the pickup schedule.
+     // ---------------------------------------------------------
+
+     User loggedInUser = currentUser.get();
+
+     boolean isAuthorizedReceiver =
+             request.getReceiver() != null
+             && request.getReceiver().getId().equals(loggedInUser.getId());
+
+     boolean canAccessPickupDirections =
+             isAuthorizedReceiver
+             && request.getStatus() == RequestStatus.APPROVED
+             && request.getPickupScheduleConfirmedAt() != null
+             && request.getPickupScheduledDate() != null
+             && request.getPickupScheduledTime() != null;
+
+     response.put("canGetDirections", canAccessPickupDirections);
+
+     if (canAccessPickupDirections) {
+         response.put("pickupAddress", donation.getPickupAddress());
+         response.put("pickupCity", donation.getCity());
+         response.put("pickupLatitude", donation.getPickupLatitude());
+         response.put("pickupLongitude", donation.getPickupLongitude());
+     }
 
         boolean pickupConfirmed =
                 request.getPickupScheduleConfirmedAt() != null;

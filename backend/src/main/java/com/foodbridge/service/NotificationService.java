@@ -369,4 +369,31 @@ public class NotificationService {
                 + ":" + donation.getExpiryDate()
                 + ":" + donation.getPickupEndTime();
     }
+
+    @Transactional
+    public void notifyPickupOtpRequested(FoodRequest request) {
+
+        if (!hasRequestParties(request)) {
+            return;
+        }
+
+        Donation donation = request.getDonation();
+
+        String otpVersion = request.getOtpExpiryTime() == null
+                ? "unknown"
+                : request.getOtpExpiryTime().toString();
+
+        createOnce(
+                donation.getDonor(),
+                donation,
+                request,
+                "PICKUP_OTP_REQUESTED",
+                "Receiver requested pickup OTP",
+                request.getReceiver().getFullName()
+                        + " is requesting the pickup OTP for \""
+                        + safeTitle(donation) + "\".",
+                "PICKUP_OTP_REQUESTED:" + request.getId()
+                        + ":" + otpVersion
+        );
+    }
 }

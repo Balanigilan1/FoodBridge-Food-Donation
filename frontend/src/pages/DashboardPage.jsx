@@ -1614,6 +1614,41 @@ function RequestList({
                     <p>
                       Time: {request.pickupScheduledTime.slice(0, 5)}
                     </p>
+                    {request.canGetDirections && (
+  <button
+    type="button"
+    className="button"
+    onClick={() => {
+      const hasCoordinates =
+        request.pickupLatitude !== null &&
+        request.pickupLatitude !== undefined &&
+        request.pickupLongitude !== null &&
+        request.pickupLongitude !== undefined &&
+        Number.isFinite(Number(request.pickupLatitude)) &&
+        Number.isFinite(Number(request.pickupLongitude));
+
+      const destination = hasCoordinates
+        ? `${request.pickupLatitude},${request.pickupLongitude}`
+        : [request.pickupAddress, request.pickupCity]
+            .filter(Boolean)
+            .join(', ');
+
+      if (!destination.trim()) {
+        window.alert(
+          'Pickup location is not available yet. Please contact the donor.'
+        );
+        return;
+      }
+
+      const mapsUrl =
+        `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+
+      window.open(mapsUrl, '_blank', 'noopener,noreferrer');
+    }}
+  >
+    Get Directions
+  </button>
+)}
                   </div>
                 ) : request.canConfirmPickupSchedule === false ? (
                   <p>The pickup window has ended or is no longer available. This request cannot be scheduled.</p>
