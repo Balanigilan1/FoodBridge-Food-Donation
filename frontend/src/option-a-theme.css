@@ -1141,3 +1141,214 @@
     padding-bottom: calc(75px + env(safe-area-inset-bottom));
   }
 }
+
+/* ============================================================
+   FOODBRIDGE — MOBILE DASHBOARD TYPOGRAPHY IMPROVEMENTS
+   Purpose: Improve readability without changing the design.
+   Applies only to the mobile dashboard.
+   ============================================================ */
+
+@media (max-width: 760px) {
+
+  /* Dashboard top header */
+  .dashboard-page.dashboard-shell .dashboard-topbar strong {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .dashboard-page.dashboard-shell .topbar-actions .button {
+    font-size: 12px;
+  }
+
+  /* Donor / Receiver workspace selector */
+  .dashboard-page.dashboard-shell .sidebar-mode-buttons button {
+    font-size: 13px;
+  }
+
+  /* Welcome section */
+  .dashboard-page.dashboard-shell .welcome-copy .eyebrow {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .dashboard-page.dashboard-shell .welcome-copy h1 {
+    font-size: 23px;
+    line-height: 1.3;
+  }
+
+  .dashboard-page.dashboard-shell .welcome-copy > p:not(.eyebrow) {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .dashboard-page.dashboard-shell .welcome-actions .button {
+    font-size: 13px;
+  }
+
+  /* Dashboard statistics cards */
+  .dashboard-page.dashboard-shell .stat-card p {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .dashboard-page.dashboard-shell .stat-card strong {
+    font-size: 27px;
+  }
+
+  .dashboard-page.dashboard-shell .stat-card small {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  /* Dashboard panel headings */
+  .dashboard-page.dashboard-shell .overview-panel-heading h2 {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .dashboard-page.dashboard-shell .overview-panel-heading p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .dashboard-page.dashboard-shell .text-action {
+    font-size: 12px;
+  }
+
+  /* ========================================================
+     DONATION CARDS — MY FOOD DONATIONS / AVAILABLE FOOD
+     ======================================================== */
+
+  .dashboard-page.dashboard-shell .overview-panel .food-card {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .dashboard-page.dashboard-shell .overview-panel .food-card-body {
+    padding: 12px;
+  }
+
+  /* Food category */
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body .eyebrow {
+    font-size: 13px;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+
+  /* Food title */
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body h2 {
+    font-size: 16px;
+    line-height: 1.4;
+    font-weight: 750;
+    margin: 6px 0;
+  }
+
+  /* Description, quantity, city, pickup and expiry */
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body p {
+    font-size: 13.5px;
+    line-height: 1.55;
+    margin: 6px 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Important labels inside donation cards */
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body p strong {
+    font-size: 13.5px;
+    font-weight: 750;
+  }
+
+  /* Pickup information for receivers */
+  .dashboard-page.dashboard-shell
+  .overview-panel .receiver-pickup-info p {
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  /* Donation status and information messages */
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body .notice {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* Donation action buttons */
+  .dashboard-page.dashboard-shell .donation-actions .button {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  /* ========================================================
+     RECENT REQUESTS
+     ======================================================== */
+
+  .dashboard-page.dashboard-shell .overview-panel .request-card h2 {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .dashboard-page.dashboard-shell .overview-panel .request-card p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ========================================================
+     QUICK ACTIONS
+     ======================================================== */
+
+  .dashboard-page.dashboard-shell .quick-actions-grid strong {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .dashboard-page.dashboard-shell .quick-actions-grid small {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  /* Bottom navigation labels */
+  .dashboard-page.dashboard-shell .sidebar-nav button span,
+  .dashboard-page.dashboard-shell .sidebar-nav a span {
+    font-size: 10px;
+    line-height: 1.3;
+  }
+
+}
+
+/* ============================================================
+   EXTRA ADJUSTMENT FOR SMALL MOBILE PHONES
+   ============================================================ */
+
+@media (max-width: 380px) {
+
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body h2 {
+    font-size: 15px;
+  }
+
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body p {
+    font-size: 13px;
+  }
+
+  .dashboard-page.dashboard-shell
+  .overview-panel .food-card-body p strong {
+    font-size: 13px;
+  }
+
+  .dashboard-page.dashboard-shell .stat-card p {
+    font-size: 11.5px;
+  }
+
+  .dashboard-page.dashboard-shell .stat-card small {
+    font-size: 11px;
+  }
+
+  .dashboard-page.dashboard-shell .sidebar-nav button span,
+  .dashboard-page.dashboard-shell .sidebar-nav a span {
+    font-size: 9.5px;
+  }
+
+}
