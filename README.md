@@ -17,6 +17,21 @@ FoodBridge is a full-stack food donation platform that connects food donors with
 - Donation handover verification using OTP.
 - User profile management and account deactivation.
 
+## 📧 Email Delivery Notice
+
+FoodBridge uses email notifications for account verification (OTP) and password-reset functionality.
+
+**Important:** Email delivery and inbox placement depend on the recipient's email service provider and its spam-filtering policies. Verification OTPs and password-reset emails may sometimes be delivered to the Spam/Junk folder instead of the Inbox.
+
+If you do not receive an expected email:
+
+1. Check your **Spam/Junk** folder.
+2. Search your mailbox for **FoodBridge** or the sender's email address.
+3. If the email is in Spam, select **Report not spam** to help your email provider recognize future messages.
+4. Check that you entered the correct email address during registration or password reset.
+5. Wait a few minutes and check again if the email has not arrived.
+
+
 ## Technology Stack
 
 | Layer | Technologies |
