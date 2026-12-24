@@ -7,15 +7,22 @@ FoodBridge is a full-stack food donation platform that connects food donors with
 
 ## Key Features
 
-- User registration and email OTP verification.
-- JWT-based authentication and BCrypt password hashing.
-- Forgot-password and password-reset functionality.
-- Single-account donor and receiver modes.
-- Create, view, edit and manage food donations.
-- Browse nearby eligible donations using location and distance filters.
-- Send and manage food requests.
-- Donation handover verification using OTP.
-- User profile management and account deactivation.
+## 🚀 Key Features
+
+- **Authentication & Security:** User registration, email OTP verification, JWT authentication, BCrypt password hashing, forgot password and password reset.
+- **Dual User Modes:** Single account with separate Donor and Receiver modes.
+- **Donor Management:** Create, view, edit and manage food donations, including availability and donation status.
+- **Food Discovery:** Browse nearby available donations with location and distance filtering.
+- **Food Requests:** Submit, manage and track food requests with donor approval and cancellation.
+- **Pickup Scheduling:** Confirm pickup schedules and manage pickup time limits.
+- **Pickup OTP Verification:** Secure OTP generation, AES-encrypted OTP storage and pickup verification.
+- **Google Maps Directions:** Navigate to the donation pickup location.
+- **Smart Notifications:** Role-specific notifications for donation requests, approvals, cancellations, expiry, pickup confirmations and OTP updates.
+- **Automatic Expiry Management:** Handle expired donations and pickup schedules with automated status updates.
+- **Profile Management:** View and update profiles, with account deactivation and a 24-hour cancellation period.
+- **Responsive UI:** Mobile-friendly donor and receiver dashboards with a clean, modern interface.
+- **Email Notifications:** Registration OTP and password-reset emails.
+- **Deactivation 24-hrs Account:**Deactivated the user Account after the 24 hours.
 
 ## 📧 Email Delivery Notice
 
