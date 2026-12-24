@@ -22,7 +22,7 @@ FoodBridge is a full-stack food donation platform that connects food donors with
 - **Profile Management:** View and update profiles, with account deactivation and a 24-hour cancellation period.
 - **Responsive UI:** Mobile-friendly donor and receiver dashboards with a clean, modern interface.
 - **Email Notifications:** Registration OTP and password-reset emails.
-- **Deactivation 24-hrs Account:**Deactivated the user Account after the 24 hours.
+- **Deactivation 24-hrs Account:** Deactivated the user Account after the 24 hours.
 
 ## 📧 Email Delivery Notice
 
